@@ -3,7 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <title>Employee Management System</title>
-  <link rel="stylesheet" href="style.css">
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    h2, h3 { color: #333; }
+    .form { margin-bottom: 20px; }
+    input { margin-right: 10px; padding: 5px; }
+    button { padding: 5px 10px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { padding: 8px; text-align: left; border: 1px solid #ccc; }
+    input[type="number"] { width: 100px; }
+  </style>
 </head>
 <body>
   <h2>Employee Management System</h2>
@@ -16,7 +25,7 @@
   </div>
 
   <h3>Employee List</h3>
-  <table border="1">
+  <table>
     <thead>
       <tr>
         <th>Name</th>
@@ -29,6 +38,126 @@
     <tbody id="employeeTable"></tbody>
   </table>
 
-  <script src="script.js"></script>
+  <script>
+    const API_URL = "https://employee-backend-02-ip7g.onrender.com"; // backend URL
+
+    // Load all employees
+    async function loadEmployees() {
+      try {
+        const res = await fetch(`${API_URL}/employees`);
+        if (!res.ok) throw new Error(`Failed to fetch: ${res.status}`);
+        const employees = await res.json();
+
+        const table = document.getElementById("employeeTable");
+        let rows = "";
+
+        employees.forEach(emp => {
+          rows += `
+            <tr>
+              <td><input id="name-${emp._id}" value="${emp.name}" /></td>
+              <td><input id="position-${emp._id}" value="${emp.position}" /></td>
+              <td><input id="salary-${emp._id}" value="${emp.salary}" type="number" /></td>
+              <td>Present</td>
+              <td>
+                <button onclick="updateEmployee('${emp._id}')">Update</button>
+                <button onclick="deleteEmployee('${emp._id}')">Delete</button>
+              </td>
+            </tr>`;
+        });
+
+        table.innerHTML = rows;
+      } catch (error) {
+        console.error("Error loading employees:", error);
+        alert("Error loading employees. Check console for details.");
+      }
+    }
+
+    // Add new employee
+    async function addEmployee() {
+      const name = document.getElementById("name").value.trim();
+      const position = document.getElementById("position").value.trim();
+      const salary = Number(document.getElementById("salary").value);
+
+      if (!name || !position || isNaN(salary)) {
+        alert("Please fill all fields correctly");
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API_URL}/employees`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, position, salary })
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+          alert("Employee added successfully!");
+          document.getElementById("name").value = "";
+          document.getElementById("position").value = "";
+          document.getElementById("salary").value = "";
+          loadEmployees();
+        } else {
+          alert(`Failed to add employee: ${data.message || JSON.stringify(data)}`);
+        }
+      } catch (error) {
+        console.error("Error adding employee:", error);
+        alert("Error adding employee. Check console for details.");
+      }
+    }
+
+    // Update employee
+    async function updateEmployee(id) {
+      const name = document.getElementById(`name-${id}`).value.trim();
+      const position = document.getElementById(`position-${id}`).value.trim();
+      const salary = Number(document.getElementById(`salary-${id}`).value);
+
+      if (!name || !position || isNaN(salary)) {
+        alert("Please fill all fields correctly");
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API_URL}/employees/${id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, position, salary })
+        });
+
+        if (res.ok) {
+          alert("Employee updated!");
+          loadEmployees();
+        } else {
+          const data = await res.json();
+          alert(`Failed to update: ${data.message || JSON.stringify(data)}`);
+        }
+      } catch (error) {
+        console.error("Error updating employee:", error);
+        alert("Error updating employee. Check console for details.");
+      }
+    }
+
+    // Delete employee
+    async function deleteEmployee(id) {
+      try {
+        const res = await fetch(`${API_URL}/employees/${id}`, { method: "DELETE" });
+
+        if (res.ok) {
+          alert("Employee deleted!");
+          loadEmployees();
+        } else {
+          const data = await res.json();
+          alert(`Failed to delete: ${data.message || JSON.stringify(data)}`);
+        }
+      } catch (error) {
+        console.error("Error deleting employee:", error);
+        alert("Error deleting employee. Check console for details.");
+      }
+    }
+
+    // Load employees on page load
+    window.onload = loadEmployees;
+  </script>
 </body>
 </html>
